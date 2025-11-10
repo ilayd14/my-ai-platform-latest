@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: ai_platform_db
+    environment:
+      POSTGRES_DB: ai_platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: your_secure_password
+      POSTGRES_HOST_AUTH_METHOD: trust  # For development only
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init/:/docker-entrypoint-initdb.d/  # For custom initialization
+      - ./postgres/conf/pg_hba.conf:/etc/postgresql/pg_hba.conf
+      - ./postgres/conf/postgresql.conf:/etc/postgresql/postgresql.conf
+    command: >
+      postgres -c config_file=/etc/postgresql/postgresql.conf -c hba_file=/etc/postgresql/pg_hba.conf -c max_connections=200 -c shared_buffers=256MB -c listen_addresses='*'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    # Uncomment the line below if you're on Linux
+    # network_mode: "host"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: ai_platform_backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    environment:
+      # For Docker-to-Docker communication (when using Docker's internal networking)
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/ai_platform?currentSchema=public
+      # For external connections (from host machine or other containers)
+      # - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/ai_platform?currentSchema=public
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=your_secure_password
+      - SPRING_JPA_HIBERNATE_DDL-AUTO=update
+      - SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - JWT_SECRET=your_jwt_secret_key_here
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # For connecting to host machine from container
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai_platform_frontend
+    ports:
+      - "80:80"
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

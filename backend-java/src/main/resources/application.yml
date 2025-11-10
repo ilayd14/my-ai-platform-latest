@@ -1,0 +1,73 @@
+# =============================
+# Application Configuration
+# =============================
+spring:
+  main:
+    web-application-type: servlet
+  datasource:
+    url: jdbc:postgresql://db:5432/ai_platform?currentSchema=public
+    username: postgres
+    password: your_secure_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+      javax:
+        persistence:
+          schema-generation:
+            create-source: metadata
+            database:
+              action: update
+
+# =============================
+# Server Configuration
+# =============================
+server:
+  port: 8081
+  servlet:
+    context-path: /api
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+# =============================
+# Swagger/OpenAPI Configuration
+# =============================
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    doc-expansion: none
+    url: /v3/api-docs
+  show-actuator: true
+  api-docs.enabled: true
+  swagger-ui.enabled: true
+
+# =============================
+# Logging Configuration
+# =============================
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO
+    com.quillifyai: DEBUG
+    org.springdoc: DEBUG
+
+# =============================
+# CORS Configuration
+# =============================
+app:
+  cors:
+    allowed-origins: "*"
+    allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+    allowed-headers: "*"
+    allow-credentials: true
